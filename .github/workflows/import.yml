@@ -36,11 +36,19 @@ jobs:
           for u in "${urls[@]}"; do
             i=$((i+1))
             echo "== volume $i =="
-            curl -fsSL --retry 3 -o v.zip "$u"
+            ok=0
+            for try in 1 2 3; do
+              if curl -k -fsSL --connect-timeout 20 --max-time 900 -o v.zip "$u"; then ok=1; break; fi
+              echo "curl failed, try wget"
+              if wget --no-check-certificate -q -O v.zip "$u"; then ok=1; break; fi
+              sleep 3
+            done
+            if [ "$ok" != "1" ]; then echo "volume $i download failed"; exit 1; fi
             unzip -o -q v.zip -d .
             rm -f v.zip
+            echo "volume $i done, files so far: $(find assets -type f 2>/dev/null | wc -l)"
           done
-          echo "--- files ---"
+          echo "--- final ---"
           ls -la
           echo "assets count: $(find assets -type f | wc -l)"
       - name: Prepare pages
