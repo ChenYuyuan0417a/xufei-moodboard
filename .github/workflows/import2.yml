@@ -1,5 +1,5 @@
 name: import-hd
-on: workflow_dispatch
+on: push
 jobs:
   imp:
     runs-on: ubuntu-latest
@@ -11,10 +11,15 @@ jobs:
           ls -lh /tmp/hd.zip
           unzip -o -q /tmp/hd.zip -d .
           find assets/thumbs2 -type f | wc -l
+      - name: patch html
+        run: |
+          sed -i 's#assets/thumbs/#assets/thumbs2/#g' index.html "许飞 · Moodboard9.html"
+          sed -i 's#const GB=100#const GB=60#g' index.html "许飞 · Moodboard9.html"
+          grep -c 'assets/thumbs2/' index.html || true
       - name: commit
         run: |
           git config user.name "moodboard-bot"
           git config user.email "bot@example.com"
           git add -A
-          git commit -m "加入 520px 高清封面层" || echo "nothing to commit"
+          git commit -m "高清封面层上线 [skip ci]" || echo "nothing to commit"
           git push
