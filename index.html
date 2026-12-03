@@ -302,7 +302,7 @@ async function addFiles(files){
   }));
 }
 addB.addEventListener('click',()=>{replaceIdx=-1;fileIn.click()});
-repB.addEventListener('click',async()=>{const p=shown[sel];if(!p)return;const u=p.orig||await getFull(p);const a=document.createElement('a');a.href=u;a.download=p.name||('xufei-'+(sel+1)+'.jpg');document.body.appendChild(a);a.click();a.remove()});
+repB.addEventListener('click',async()=>{const p=shown[sel];if(!p)return;const u=p.orig||p.med||await getFull(p);const a=document.createElement('a');a.href=u;a.download=p.name||('xufei-'+(sel+1)+'.jpg');document.body.appendChild(a);a.click();a.remove()});
 fileIn.addEventListener('change',()=>{addFiles(fileIn.files);fileIn.value=''});
 function twoStep(btn,label,run){
   let arm=0;
@@ -382,7 +382,7 @@ async function shareRecord(p){
   if(!p)return;
   let file=null;
   try{
-    const u=p.orig||await getFull(p);
+    const u=p.orig||p.med||await getFull(p);
     if(u.startsWith('blob:')){
       const b=await (await fetch(u)).blob();
       const ext=b.type==='image/png'?'png':'jpg';
@@ -404,7 +404,7 @@ $('lbsh').addEventListener('click',sharePhoto);
 
 $('lbdl').addEventListener('click',async()=>{
   const p=lbList[lbIdx];if(!p)return;
-  const u=p.orig||await getFull(p);
+  const u=p.orig||p.med||await getFull(p);
   const a=document.createElement('a');a.href=u;a.download=p.name||('xufei-'+(lbIdx+1)+'.jpg');
   document.body.appendChild(a);a.click();a.remove();
 });
