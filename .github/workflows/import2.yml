@@ -19,26 +19,25 @@ jobs:
           DL "https://aka.doubaocdn.com/s/V2omDHcY0j" /tmp/b4.zip
           DL "https://aka.doubaocdn.com/s/xf1129vRRj" /tmp/b5.zip
           mkdir -p /tmp/x && cd /tmp/x
-          unzip -o -q /tmp/hd.zip && unzip -o -q /tmp/b1.zip && unzip -o -q /tmp/b2.zip && unzip -o -q /tmp/b3.zip && unzip -o -q /tmp/b4.zip && unzip -o -q /tmp/b5.zip
-          find . -type f | wc -l
-          cp -r /tmp/x/* "$GITHUB_WORKSPACE"/
-          cd "$GITHUB_WORKSPACE"
-          find assets/thumbs2 -type f | wc -l
-          find assets/bigs -type f | wc -l
+          for z in /tmp/hd.zip /tmp/b1.zip /tmp/b2.zip /tmp/b3.zip /tmp/b4.zip /tmp/b5.zip; do unzip -o -q "$z"; done
+          echo "thumbs2:"; find /tmp/x/assets/thumbs2 -type f | wc -l
+          echo "bigs:"; find /tmp/x/assets/bigs -type f | wc -l
+          cp -r /tmp/x/assets/thumbs2 /tmp/x/assets/bigs "$GITHUB_WORKSPACE"/assets/
       - name: patch html
         run: |
           python3 - <<'PY'
-          files = ['index.html', '\u8bb7\u98db \u00b7 Moodboard9.html']
+          import glob
+          files = ['index.html'] + [f for f in glob.glob('*.html') if f != 'index.html']
           for f in files:
               s = open(f, encoding='utf-8').read()
+              if 'function BIGF(p)' not in s:
+                  helper = "function BIGF(p){const m=(p&&p.med)||'';if(!m||m.indexOf('assets/')!==0||m.slice(-5)==='.webp')return m;return m.replace('assets/','assets/bigs/')}function preloadTop()"
+                  s = s.replace('function preloadTop()', helper, 1)
               s = s.replace('lbi.src=p.med;', "lbi.src=BIGF(p);lbi.onerror=function(){this.onerror=null;this.src=p.med};", 1)
               s = s.replace('return p.med;', 'return BIGF(p);', 1)
               s = s.replace('im.src=ps[k].med', 'im.src=BIGF(ps[k])')
               s = s.replace('im.src=p.med', 'im.src=BIGF(p)')
               s = s.replace('const GB=100;', 'const GB=60;', 1)
-              if 'function BIGF(p)' not in s:
-                  helper = "function BIGF(p){const m=(p&&p.med)||'';if(!m||m.indexOf('assets/')!==0||m.slice(-5)==='.webp')return m;return m.replace('assets/','assets/bigs/')}function preloadTop()"
-                  s = s.replace('function preloadTop()', helper, 1)
               s = s.replace('assets/thumbs/', 'assets/thumbs2/')
               open(f, 'w', encoding='utf-8').write(s)
               print(f, 'BIGF=', s.count('BIGF('), 'thumbs2=', s.count('assets/thumbs2/'))
@@ -47,6 +46,6 @@ jobs:
         run: |
           git config user.name "moodboard-bot"
           git config user.email "bot@example.com"
-          git add -A
+          git add -A -f
           git commit -m "高清封面 + 1200px 大图上线 [skip ci]" || echo "nothing to commit"
           git push
