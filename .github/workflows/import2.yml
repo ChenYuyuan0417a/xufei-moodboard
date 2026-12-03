@@ -1,5 +1,7 @@
 name: import-hd
 on: push
+permissions:
+  contents: write
 jobs:
   imp:
     runs-on: ubuntu-latest
