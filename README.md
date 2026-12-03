@@ -1,2 +1,3 @@
-# xufei-moodboard
-许飞 · Moodboard 照片墙（2006—2026）
+# 许飞 · Moodboard
+
+高清封面已启用。
