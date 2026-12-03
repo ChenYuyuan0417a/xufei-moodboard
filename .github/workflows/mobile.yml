@@ -1,0 +1,33 @@
+name: mobile-sync
+on:
+  push:
+    paths:
+      - '.github/workflows/mobile.yml'
+  workflow_dispatch:
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and extract
+        run: |
+          set -e
+          url="https://aka.doubaocdn.com/s/H4FGOrrwdj"
+          for try in 1 2 3; do
+            if curl -k -fsSL --max-time 300 -o f.zip "$url"; then break; fi
+            if wget --no-check-certificate -q -O f.zip "$url"; then break; fi
+            sleep 3
+          done
+          unzip -o -q f.zip -d .
+          rm -f f.zip
+          grep -c 'function galMore' index.html || true
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "分批渲染与大图预取" || echo "nothing to commit"
+          git push
