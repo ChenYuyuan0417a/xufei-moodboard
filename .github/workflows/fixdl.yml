@@ -1,0 +1,25 @@
+name: fix-dl
+on: push
+permissions:
+  contents: write
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: patch
+        run: |
+          python3 - <<'PY'
+          import glob
+          for f in glob.glob('*.html'):
+              s = open(f, encoding='utf-8').read()
+              n = s.count("p.orig||await getFull(p)")
+              s = s.replace("p.orig||await getFull(p)", "p.orig||p.med||await getFull(p)")
+              open(f, 'w', encoding='utf-8').write(s)
+              print(f, 'replaced', n)
+          PY
+          git config user.name moodboard-bot
+          git config user.email bot@example.com
+          git add -A
+          git commit -m "下载与分享恢复原图 [skip ci]" || echo nothing
+          git push
