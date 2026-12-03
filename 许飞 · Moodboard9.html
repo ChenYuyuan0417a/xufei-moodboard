@@ -194,7 +194,7 @@ function layout(){
   const n=shown.length;
   cards.forEach((b,i)=>{
     const sp=compact?62:78,dx=(i-(n-1)/2)*sp,t=dx/(3*sp);
-    b.style.cssText=`--i:${i};--z:${compact?2+n-Math.ceil(Math.abs(i-(n-1)/2)*2):2+i};--dxo:${dx}px;--dyo:${(compact?54:44)*t*t}px;--ro:${(compact?20:24)*t}deg;--dxc:${21*t}px;--dyc:${(compact?214:212)+4*t*t}px;--rc:${8*t}deg;--d:${Math.abs(i-(n-1)/2)*24}ms;background-image:url("${(shown[i].thumb||shown[i].med)}")`;
+    b.style.cssText=`--i:${i};--z:${compact?2+n-Math.ceil(Math.abs(i-(n-1)/2)*2):2+i};--dxo:${dx}px;--dyo:${(compact?54:44)*t*t}px;--ro:${(compact?20:24)*t}deg;--dxc:${21*t}px;--dyc:${(compact?214:212)+4*t*t}px;--rc:${8*t}deg;--d:${Math.abs(i-(n-1)/2)*24}ms;background-image:url("${shown[i].med}")`;
   });
 }
 function render(){
@@ -286,7 +286,7 @@ async function addFiles(files){
     let p;try{p=await loadImg(fs[0])}catch(e){return}
     const old=shown[ri],k=f.ids.indexOf(old.id);
     cache.set(p.id,p);putP(p);if(k>=0)f.ids[k]=p.id;delP(old.id);
-    shown[ri]=p;cards[ri].style.backgroundImage=`url("${p.thumb||p.med}")`;cards[ri].setAttribute('aria-label',p.name);
+    shown[ri]=p;cards[ri].style.backgroundImage=`url("${p.med}")`;cards[ri].setAttribute('aria-label',p.name);
     fname.textContent=p.name;saveMeta();return;
   }
   const out=[];
@@ -323,26 +323,36 @@ twoStep(resetB,'恢复默认',async()=>{
 
 /* 查看所有照片：按原图比例的瀑布流，点击看原图 */
 const galN=()=>Math.max(2,Math.min(6,Math.floor((grid.clientWidth-18)/200)));
+const GB=100;let galState=null;
 function renderGal(){
   const f=cur();if(!f)return;
   const ps=list(f);
   gtitle.textContent=f.name+' · '+ps.length+' 张';
-  grid.textContent='';
+  grid.textContent='';galState=null;
   if(!ps.length){const p=document.createElement('p');p.className='empty';p.textContent='这个文件夹还没有照片，点右上角的「添加照片」。';grid.appendChild(p);return}
   const nc=galN(),hs=Array(nc).fill(0),cols=[];galCols=nc;
   for(let c=0;c<nc;c++){const d=document.createElement('div');d.className='gcol';grid.appendChild(d);cols.push(d)}
-  ps.forEach((p,i)=>{
-    const b=document.createElement('button');b.type='button';b.className='tile';b.setAttribute('aria-label','查看原图 '+p.name);
-    const im=new Image();im.src=p.thumb||p.med;im.alt=p.name;im.width=p.w;im.height=p.h;im.loading='lazy';im.decoding='async';im.style.aspectRatio=p.w+'/'+p.h;
-    b.appendChild(im);b.addEventListener('click',()=>openLb(ps,i));
-    let m=0;for(let c=1;c<nc;c++)if(hs[c]<hs[m]-.001)m=c;
-    hs[m]+=p.h/p.w;cols[m].appendChild(b);
-  });
+  galState={ps,hs,cols,nc,i:0};galMore(GB);
 }
-function route(){
+function galMore(limit){
+  const st=galState;if(!st)return;
+  const end=Math.min(st.ps.length,st.i+(limit||GB));
+  for(let i=st.i;i<end;i++){
+    const p=st.ps[i];
+    const b=document.createElement('button');b.type='button';b.className='tile';b.setAttribute('aria-label','查看原图 '+p.name);
+    const im=new Image();im.src=(p.thumb||p.med);im.alt=p.name;im.width=p.w;im.height=p.h;im.loading='lazy';im.decoding='async';im.style.aspectRatio=p.w+'/'+p.h;
+    b.appendChild(im);b.addEventListener('click',()=>openLb(st.ps,i));
+    let m=0;for(let c=1;c<st.nc;c++)if(st.hs[c]<st.hs[m]-.001)m=c;
+    st.hs[m]+=p.h/p.w;st.cols[m].appendChild(b);
+  }
+  st.i=end;
+}
+gal.addEventListener('scroll',()=>{if(!galState)return;if(gal.scrollTop+gal.clientHeight>grid.scrollHeight-1000)galMore();},{passive:true});
+function preloadTop(){const ps=list(cur());for(let k=0;k<3;k++){if(ps[k]&&ps[k].med){const im=new Image();im.src=ps[k].med}}}
+function preloadNear(){const n=lbList.length;if(!n)return;for(const d of [-1,1]){const p=lbList[(lbIdx+d+n*2)%n];if(p&&p.med){const im=new Image();im.src=p.med}}}function route(){
   const on=location.hash==='#gallery'&&folders.length>0;
   gal.hidden=!on;
-  if(on){renderGal();gal.scrollTop=0}else closeLb();
+  if(on){renderGal();gal.scrollTop=0;setTimeout(preloadTop,150)}else closeLb();
 }
 addEventListener('hashchange',route);
 allB.addEventListener('click',()=>{location.hash='gallery'});
@@ -356,6 +366,7 @@ async function showLb(){
   const u=await getFull(p);
   if(!lb.hidden&&lbList[lbIdx]===p){if(lbUrl)URL.revokeObjectURL(lbUrl);lbUrl=u.startsWith('blob:')?u:'';lbi.src=u}
   else if(u.startsWith('blob:'))URL.revokeObjectURL(u);
+  preloadNear();
 }
 function openLb(ps,i){lbList=ps;lbIdx=i;lb.hidden=false;showLb();$('lbx').focus({preventScroll:true})}
 function closeLb(){lb.hidden=true;if(lbUrl){URL.revokeObjectURL(lbUrl);lbUrl=''}lbi.removeAttribute('src')}
