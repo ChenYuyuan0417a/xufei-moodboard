@@ -5,23 +5,48 @@ permissions:
 jobs:
   imp:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: download and unzip
+      - name: fetch archives
         run: |
-          curl -k -f -L --retry 3 --connect-timeout 60 -o /tmp/hd.zip "https://aka.doubaocdn.com/s/9YRlyEoKut" || wget --no-check-certificate --tries=3 -O /tmp/hd.zip "https://aka.doubaocdn.com/s/9YRlyEoKut"
-          ls -lh /tmp/hd.zip
-          unzip -o -q /tmp/hd.zip -d .
+          set -e
+          DL() { curl -k -f -L --retry 3 --retry-delay 2 --connect-timeout 30 --max-time 420 --speed-limit 1024 --speed-time 20 -o "$2" "$1"; ls -lh "$2"; }
+          DL "https://aka.doubaocdn.com/s/9YRlyEoKut" /tmp/hd.zip
+          DL "https://aka.doubaocdn.com/s/o1K5cD8TX6" /tmp/b1.zip
+          DL "https://aka.doubaocdn.com/s/EB5b6XxV5v" /tmp/b2.zip
+          DL "https://aka.doubaocdn.com/s/qu3qtgecWw" /tmp/b3.zip
+          DL "https://aka.doubaocdn.com/s/V2omDHcY0j" /tmp/b4.zip
+          DL "https://aka.doubaocdn.com/s/xf1129vRRj" /tmp/b5.zip
+          mkdir -p /tmp/x && cd /tmp/x
+          unzip -o -q /tmp/hd.zip && unzip -o -q /tmp/b1.zip && unzip -o -q /tmp/b2.zip && unzip -o -q /tmp/b3.zip && unzip -o -q /tmp/b4.zip && unzip -o -q /tmp/b5.zip
+          find . -type f | wc -l
+          cp -r /tmp/x/* "$GITHUB_WORKSPACE"/
+          cd "$GITHUB_WORKSPACE"
           find assets/thumbs2 -type f | wc -l
+          find assets/bigs -type f | wc -l
       - name: patch html
         run: |
-          sed -i 's#assets/thumbs/#assets/thumbs2/#g' index.html "许飞 · Moodboard9.html"
-          sed -i 's#const GB=100#const GB=60#g' index.html "许飞 · Moodboard9.html"
-          grep -c 'assets/thumbs2/' index.html || true
+          python3 - <<'PY'
+          files = ['index.html', '\u8bb7\u98db \u00b7 Moodboard9.html']
+          for f in files:
+              s = open(f, encoding='utf-8').read()
+              s = s.replace('lbi.src=p.med;', "lbi.src=BIGF(p);lbi.onerror=function(){this.onerror=null;this.src=p.med};", 1)
+              s = s.replace('return p.med;', 'return BIGF(p);', 1)
+              s = s.replace('im.src=ps[k].med', 'im.src=BIGF(ps[k])')
+              s = s.replace('im.src=p.med', 'im.src=BIGF(p)')
+              s = s.replace('const GB=100;', 'const GB=60;', 1)
+              if 'function BIGF(p)' not in s:
+                  helper = "function BIGF(p){const m=(p&&p.med)||'';if(!m||m.indexOf('assets/')!==0||m.slice(-5)==='.webp')return m;return m.replace('assets/','assets/bigs/')}function preloadTop()"
+                  s = s.replace('function preloadTop()', helper, 1)
+              s = s.replace('assets/thumbs/', 'assets/thumbs2/')
+              open(f, 'w', encoding='utf-8').write(s)
+              print(f, 'BIGF=', s.count('BIGF('), 'thumbs2=', s.count('assets/thumbs2/'))
+          PY
       - name: commit
         run: |
           git config user.name "moodboard-bot"
           git config user.email "bot@example.com"
           git add -A
-          git commit -m "高清封面层上线 [skip ci]" || echo "nothing to commit"
+          git commit -m "高清封面 + 1200px 大图上线 [skip ci]" || echo "nothing to commit"
           git push
