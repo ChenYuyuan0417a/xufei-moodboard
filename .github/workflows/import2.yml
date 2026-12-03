@@ -1,0 +1,20 @@
+name: import-hd
+on: workflow_dispatch
+jobs:
+  imp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: download and unzip
+        run: |
+          curl -k -f -L --retry 3 --connect-timeout 60 -o /tmp/hd.zip "https://aka.doubaocdn.com/s/9YRlyEoKut" || wget --no-check-certificate --tries=3 -O /tmp/hd.zip "https://aka.doubaocdn.com/s/9YRlyEoKut"
+          ls -lh /tmp/hd.zip
+          unzip -o -q /tmp/hd.zip -d .
+          find assets/thumbs2 -type f | wc -l
+      - name: commit
+        run: |
+          git config user.name "moodboard-bot"
+          git config user.email "bot@example.com"
+          git add -A
+          git commit -m "加入 520px 高清封面层" || echo "nothing to commit"
+          git push
